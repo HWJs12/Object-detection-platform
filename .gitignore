@@ -49,8 +49,9 @@ tools/_llm_*.py
 docs/_pid_check.txt
 docs/architecture-quality.md
 docs/quality-assessment.md
-docs/screenshots/
 docs/*-20??-??-??.md
 docs/knowledge-map.html
 docs/modules-and-prerequisites.md
 *.bak.html
+
+# 说明：docs/screenshots/ 随仓库发布，供 README 的「界面与功能截图」引用

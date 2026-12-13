@@ -8,6 +8,45 @@
 
 ---
 
+## 界面与功能截图
+
+> 下列截图取自本机真实运行的页面（CPU 推理、用开发者自己的权重检测水下素材）。**仓库不含权重**，
+> 请先按下文 [自行训练权重](#自行训练权重本仓库不提供权重) 准备自己的 `.pt`，再运行检测。
+
+### 一、批量图片检测
+
+一次拖入多张图片，逐张推理后在网格卡片上叠加检测框与置信度；顶部给出图片数、目标总数、
+成功/失败与总耗时，检测框可按类别实时显示或隐藏（只影响显示，不改动已保存的数据）。
+
+![批量图片检测](docs/screenshots/01_batch_detection.png)
+
+### 二、视频检测与目标跟踪
+
+上传视频后逐帧推流，画面实时叠加检测框；采用 ByteTrack 跨帧跟踪去重，下方同时给出
+「当前帧目标数 / 累计唯一目标 / 处理速度 / 单帧峰值」，阈值可拖动即时生效，结束后可导出带框 MP4。
+
+![视频检测与目标跟踪](docs/screenshots/03_video_tracking.png)
+
+### 三、数据统计
+
+总览卡片 + 趋势折线与柱状图 + 类别占比饼图 / 环形图 + 24 小时时段分布，可按天或按周切换粒度。
+
+![数据统计](docs/screenshots/05_stats_enhanced.png)
+
+### 四、生态多样性看板
+
+基于检出类别与框数计算 Shannon / Simpson / Pielou / Margalef 四项指标，附类别丰度帕累托图与多样性趋势。
+
+![生态多样性看板](docs/screenshots/09_ecology_panel.png)
+
+### 五、系统状态与运维
+
+服务与运行指标、磁盘与存储水位、视频任务中心，以及孤儿回收 / 重复清理 / 回收站恢复等六项磁盘治理操作。
+
+![系统状态与运维](docs/screenshots/07_system_panel.png)
+
+---
+
 ## 项目当前状态（已用真实模型跑通）
 
 | 项目 | 内容 |
@@ -74,6 +113,8 @@ pip install -r requirements.txt
 ### 4. 放入模型权重
 
 本仓库不附带任何 `.pt` 权重文件。首次使用前，请将自己训练的权重上传到项目根目录下的 `models/`，例如 `models/best.pt`。程序默认扫描 `models/` 并选择找到的第一个 `.pt` 文件；也可在项目根目录的 `config.yaml` 中将 `model_path` 设为相对于项目根目录的路径。具体步骤见 [`models/README.md`](models/README.md)。
+
+> 手上没有训练好的权重？见 [自行训练权重](#自行训练权重本仓库不提供权重)。
 
 ---
 
@@ -225,6 +266,56 @@ python run.py --reload           :: 开发模式，代码修改后自动重启
 | `track_enabled` | `true` | 视频是否启用目标跟踪；关闭后回退为逐帧计数 |
 | `save_result_video` | `true` | 视频检测是否同步导出带检测框的结果 MP4（关闭可省 CPU 与磁盘） |
 | `class_name_map` | `{}` | 类别**显示名**映射（可选，见下方说明） |
+
+### 自行训练权重（本仓库不提供权重）
+
+仓库只发布系统代码、前端界面资源和说明文档，**不包含任何模型权重**。检测用的是你自己的模型，
+请在自己的数据集上训练后再放入 `models/`。一个可跑通的最小流程：
+
+**1. 安装训练依赖**（可与本项目的推理环境分开）
+
+```bat
+pip install ultralytics
+```
+
+**2. 准备 YOLO 格式数据集**
+
+目录结构：`images/train`、`images/val`、`labels/train`、`labels/val`，旁边放一个 `data.yaml`：
+
+```yaml
+path: datasets/underwater      # 数据集根目录
+train: images/train
+val: images/val
+names:
+  0: hd        # 类别名按你自己的标注定义
+  1: hx
+  2: hs
+  3: sb
+  4: other
+```
+
+**3. 训练**
+
+```bat
+:: 示例：YOLO11n + 100 轮，按显存与耗时自行调整 epochs / imgsz / batch
+yolo detect train model=yolo11n.pt data=datasets/underwater/data.yaml epochs=100 imgsz=640 batch=16
+```
+
+**4. 把最优权重放进本项目**
+
+```bat
+copy runs\detect\train\weights\best.pt models\best.pt
+```
+
+**5. 核对与显示**
+
+启动系统后，首页「模型与运行信息」会显示实际加载的权重与类别名；类别名是英文缩写时，
+可在 `config.yaml` 用下一节的 `class_name_map` 映射成中文显示。
+
+> 说明：文中 `hd / hx / hs / sb / other` 只是开发者本机权重的类别名，**不是系统内置类别**——
+> 代码始终从模型自身的 `names` 读取类别，换成你数据集里的名字即可。
+> CPU 训练非常慢，建议使用 NVIDIA GPU 或云 GPU；若只是跑通演示流程，任意公开的水下目标检测
+> 权重也能直接放进 `models/` 使用。
 
 ### 资源治理配置
 
@@ -649,4 +740,4 @@ node tests\frontend_contracts.cjs
 
 ## GitHub 提交范围
 
-仓库包含源码、前端界面资源、示例配置、说明文档和自动化测试。模型权重、本机配置和 API 密钥、样片和录屏、数据库及检测产物保存在本机。首次克隆后按安装步骤创建虚拟环境和安装依赖，再将自己的模型权重放入 `models/` 或配置 `MODEL_PATH`。
+仓库包含源码、前端界面资源、示例配置、说明文档、界面截图（`docs/screenshots/`）和自动化测试。模型权重、本机配置和 API 密钥、样片和录屏、数据库及检测产物保存在本机。首次克隆后按安装步骤创建虚拟环境和安装依赖，再按 [自行训练权重](#自行训练权重本仓库不提供权重) 训练或准备自己的模型权重放入 `models/`，或配置 `MODEL_PATH`。
