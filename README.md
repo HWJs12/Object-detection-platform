@@ -297,9 +297,12 @@ names:
 **3. 训练**
 
 ```bat
-:: 示例：YOLO11n + 100 轮，按显存与耗时自行调整 epochs / imgsz / batch
-yolo detect train model=yolo11n.pt data=datasets/underwater/data.yaml epochs=100 imgsz=640 batch=16
+:: 示例：100 轮，模型名替换成你自己的预训练权重；epochs / imgsz / batch 按显存与耗时调整
+yolo detect train model=<你的预训练权重>.pt data=datasets/underwater/data.yaml epochs=100 imgsz=640 batch=16
 ```
+
+> `model=` 处填任意预训练的检测权重即可（ultralytics 支持的 YOLO 系列均可）；
+> 不指定时多数版本会默认下载一个通用的小模型，检测类别与水下目标无关，请不要直接拿来用。
 
 **4. 把最优权重放进本项目**
 
@@ -469,7 +472,7 @@ WebSocket 推送消息：`{"type":"frame", image, total, counts, detections, fps
 
 ## 八、性能与优化
 
-测试环境：Windows 11 / CPU 推理（无 NVIDIA 显卡）/ 权重 `models/best.pt`（YOLOv11，imgsz 640）。
+测试环境：Windows 11 / CPU 推理（无 NVIDIA 显卡）/ 权重 `models/best.pt`（imgsz 640）。
 真实实测数据见本文开头「项目当前状态」，均为实际运行采集，未使用任何估算或虚构数值。
 
 CPU 较慢时的优化方式（只改配置，不用改代码）：
